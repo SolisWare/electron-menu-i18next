@@ -32,6 +32,16 @@ const GENERIC_APP_ROLE_LABELS: Record<string, string> = {
  * explicit label. Existing labels are preserved, and the input template is
  * not mutated.
  *
+ * @example Localize a template before Electron builds it.
+ * ```ts
+ * const localizedTemplate = localizeMenuTemplate(
+ *   [{ role: "copy" }, { role: "paste" }],
+ *   { t: i18next.t.bind(i18next) }
+ * );
+ *
+ * const menu = Menu.buildFromTemplate(localizedTemplate);
+ * ```
+ *
  * @typeParam T - The application's menu-item type.
  * @param template - The Electron-compatible menu template to localize.
  * @param options - The translator, key prefix, and fallback configuration.
@@ -48,7 +58,19 @@ export function localizeMenuTemplate<T extends MenuTemplateItem>(
  * The template is localized before it is passed to the menu builder. Role
  * items generated implicitly by the builder are then localized recursively,
  * including descendants of parent roles such as `windowMenu`. Explicit
- * labels from the original template are preserved.
+ * labels from the original template are preserved. Generated items in the
+ * built menu are updated in place before that menu is returned.
+ *
+ * @example Build a menu containing an Electron-generated submenu.
+ * ```ts
+ * const menu = localizeMenuTemplate(
+ *   [{ role: "windowMenu" }],
+ *   { t: i18next.t.bind(i18next), appName: app.name },
+ *   Menu.buildFromTemplate
+ * );
+ *
+ * Menu.setApplicationMenu(menu);
+ * ```
  *
  * @typeParam T - The application's menu-item type.
  * @typeParam TMenu - The native menu type returned by the menu builder.
@@ -83,6 +105,14 @@ export function localizeMenuTemplate<T extends MenuTemplateItem, TMenu extends B
 /**
  * Looks up the localized label for a single role, without a full template.
  * Useful for tray menus, context menus, or one-off items built by hand.
+ *
+ * @example Localize a role used in a manually constructed menu item.
+ * ```ts
+ * const quitLabel = getRoleLabel("quit", {
+ *   t: i18next.t.bind(i18next),
+ *   appName: app.name
+ * });
+ * ```
  *
  * @param role - The Electron menu role, such as `copy` or `quit`.
  * @param options - The translator, key prefix, and fallback configuration.

@@ -14,6 +14,14 @@
  * the {{appName}} interpolation token.
  *
  * The role list follows {@link https://www.electronjs.org/docs/latest/api/menu-item#roles | Electron's MenuItem role documentation}.
+ *
+ * @example Override selected fallbacks while retaining the built-in values.
+ * ```ts
+ * const fallbackLabels = {
+ *   ...DEFAULT_ROLE_LABELS,
+ *   quit: "Exit {{appName}}"
+ * };
+ * ```
  */
 export const DEFAULT_ROLE_LABELS: Record<string, string> = {
   undo: "Undo",
