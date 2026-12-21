@@ -261,12 +261,16 @@ function resolveLabel(role: string, options: LocalizeMenuOptions): string {
   const { t, keyPrefix = DEFAULT_KEY_PREFIX, appName, fallbackLabels } = options;
   const key = `${keyPrefix}.${role}`;
   const fallback = ownLabel(fallbackLabels, role) ?? ownLabel(DEFAULT_ROLE_LABELS, role) ?? role;
-  const label = t(key, {
+  const translation = t(key, {
     defaultValue: fallback,
     appName: appName ?? "",
+    // Let older i18next versions return the inherited object instead of a diagnostic string.
+    ...(role === "__proto__" ? { returnObjects: true } : {}),
     // Native menu labels display plain text, so HTML entities would be visible.
     interpolation: { escapeValue: false },
   });
+  // i18next 21–25 can resolve inherited functions and objects as translations.
+  const label = typeof translation === "string" ? translation : fallback;
 
   if (appName !== undefined) {
     return label;

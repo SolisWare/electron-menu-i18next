@@ -64,3 +64,9 @@ test("honors explicit overrides and translations for roles named like object pro
   const t = createTranslator({ "menu.roles.constructor": "Create" });
   assert.equal(getRoleLabel("constructor", { t, fallbackLabels }), "Create");
 });
+
+test("uses string fallbacks when older translators return inherited values", () => {
+  const fallbackLabels = { constructor: "Build" };
+  assert.equal(getRoleLabel("constructor", { t: () => Object, fallbackLabels }), "Build");
+  assert.equal(getRoleLabel("__proto__", { t: () => Object.prototype, appName: "Notes" }), "__proto__");
+});
