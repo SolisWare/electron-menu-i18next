@@ -19,6 +19,10 @@ export { DEFAULT_ROLE_LABELS } from "./defaultLabels.js";
 export type { BuiltMenu, BuiltMenuItem, LocalizeMenuOptions, MenuBuilder, MenuTemplateItem } from "./types.js";
 
 const DEFAULT_KEY_PREFIX = "menu.roles";
+// Electron lowercases built menu roles, but translation keys are case-sensitive.
+const CANONICAL_ROLES = new Map(
+  Object.keys(DEFAULT_ROLE_LABELS).map((role) => [role.toLowerCase(), role]),
+);
 const GENERIC_APP_ROLE_LABELS: Record<string, string> = {
   about: "About",
   hide: "Hide",
@@ -203,7 +207,8 @@ function localizeGeneratedMenuItems(
  */
 function localizeGeneratedMenuItem(menuItem: BuiltMenuItem, options: LocalizeMenuOptions): void {
   if (menuItem.role) {
-    menuItem.label = resolveLabel(menuItem.role, options);
+    const role = CANONICAL_ROLES.get(menuItem.role) ?? menuItem.role;
+    menuItem.label = resolveLabel(role, options);
   }
 
   if (menuItem.submenu) {
