@@ -150,6 +150,15 @@ function localizeTemplate<T extends MenuTemplateItem>(
   });
 }
 
+// Electron can reorder siblings and discard separators. IDs survive the build,
+// while anonymous items retain their labels and lowercased roles.
+function menuItemKey(item: MenuTemplateItem): string {
+  if ("id" in item && typeof item.id === "string" && item.id) {
+    return `id:${item.id}`;
+  }
+  return item.role ? `role:${item.role.toLowerCase()}` : `label:${item.label ?? ""}`;
+}
+
 /**
  * Localizes role items generated while building a menu without overwriting
  * labels that originated in the template.
@@ -159,32 +168,44 @@ function localizeTemplate<T extends MenuTemplateItem>(
 function localizeImplicitMenuItems(
   menuItems: readonly BuiltMenuItem[],
   templateItems: readonly MenuTemplateItem[],
-  options: LocalizeMenuOptions
+  options: LocalizeMenuOptions,
+  ambiguousParent = false
 ): void {
-  for (let index = 0; index < menuItems.length; index += 1) {
-    const menuItem = menuItems[index];
-    const templateItem = templateItems[index];
+  const siblings = new Map<string, MenuTemplateItem[]>();
+  for (const item of templateItems) {
+    const key = menuItemKey(item);
+    const group = siblings.get(key);
+    if (group) {
+      group.push(item);
+    } else {
+      siblings.set(key, [item]);
+    }
+  }
 
-    if (!templateItem) {
+  for (const menuItem of menuItems) {
+    const candidates = siblings.get(menuItemKey(menuItem));
+    const matches = candidates?.filter((item) => item.label === menuItem.label);
+    if (!candidates || (ambiguousParent && !matches?.length)) {
       localizeGeneratedMenuItem(menuItem, options);
       continue;
     }
 
-    const templateSubmenu = Array.isArray(templateItem.submenu)
-      ? templateItem.submenu
-      : undefined;
     const builtSubmenu = menuItem.submenu;
-
     if (!builtSubmenu) {
       continue;
     }
 
-    if (templateSubmenu) {
-      localizeImplicitMenuItems(builtSubmenu.items, templateSubmenu, options);
-      continue;
+    // When anonymous parents are indistinguishable, protect explicit children
+    // from every matching template rather than guessing their original order.
+    const parents = matches?.length ? matches : candidates;
+    const children = parents.flatMap<MenuTemplateItem>((item) =>
+      Array.isArray(item.submenu) ? item.submenu : []
+    );
+    if (children.length) {
+      localizeImplicitMenuItems(builtSubmenu.items, children, options, parents.length > 1);
+    } else {
+      localizeGeneratedMenuItems(builtSubmenu.items, options);
     }
-
-    localizeGeneratedMenuItems(builtSubmenu.items, options);
   }
 }
 
