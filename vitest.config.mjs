@@ -21,9 +21,7 @@ export default defineConfig({
       provider: "v8",
       include: ["src/**/*.ts"],
       exclude: ["src/**/*.d.ts"],
-      reporter: process.env.GITHUB_ACTIONS === "true"
-        ? ["text", "json-summary"]
-        : ["text", "html", "lcov"],
+      reporter: ["text", "html", "lcov"],
       reportsDirectory: "test-results/coverage",
       thresholds: {
         branches: 75,

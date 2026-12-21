@@ -64,8 +64,8 @@ from coverage.
 
 The report uses red below 60%, yellow from 60% to under 75%, and green at
 75% or higher. Statements, branches, functions, and lines must each reach
-75% across the source tree. CI posts the totals in the workflow summary
-and blocks packaging if any metric falls short.
+75% across the source tree for the local coverage command to pass. CI runs
+the functionality and integration suites separately and skips coverage.
 
 Open a GitHub Actions run’s **Summary** page for test file and case counts,
 failed test names and consumer results. The job logs contain full errors.
