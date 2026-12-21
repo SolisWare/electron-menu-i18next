@@ -76,12 +76,12 @@
     "i18next": ">=21.0.0"
   },
   "devDependencies": {
-    "i18next": "^24.0.0",
+    "i18next": "^26.3.4",
     "typedoc": "^0.28.20",
     "typescript": "^5.5.0"
   },
   "overrides": {
-    "minimatch": "^11.0.1"
+    "minimatch": "^11.0.8"
   },
   "engines": {
     "node": ">=16"

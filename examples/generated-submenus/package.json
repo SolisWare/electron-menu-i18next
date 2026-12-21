@@ -11,7 +11,7 @@
   },
   "dependencies": {
     "@solisware/electron-menu-i18next": "file:../..",
-    "i18next": "^24.0.0"
+    "i18next": "^26.3.4"
   },
   "devDependencies": {
     "electron": "^43.4.0",
