@@ -13,10 +13,11 @@
  * @packageDocumentation
  */
 import { DEFAULT_ROLE_LABELS } from "./defaultLabels.js";
-import { resolveLabel } from "./internal/labelResolver.js";
+import { getRoleLabel } from "./internal/labelResolver.js";
 import type { BuiltMenu, BuiltMenuItem, LocalizeMenuOptions, MenuBuilder, MenuTemplateItem } from "./types.js";
 
 export { DEFAULT_ROLE_LABELS } from "./defaultLabels.js";
+export { getRoleLabel } from "./internal/labelResolver.js";
 export type { BuiltMenu, BuiltMenuItem, LocalizeMenuOptions, MenuBuilder, MenuTemplateItem } from "./types.js";
 
 // Electron lowercases built menu roles, but translation keys are case-sensitive.
@@ -101,26 +102,6 @@ export function localizeMenuTemplate<T extends MenuTemplateItem, TMenu extends B
 }
 
 /**
- * Looks up the localized label for a single role, without a full template.
- * Useful for tray menus, context menus, or one-off items built by hand.
- *
- * @example Localize a role used in a manually constructed menu item.
- * ```ts
- * const quitLabel = getRoleLabel("quit", {
- *   t: i18next.t.bind(i18next),
- *   appName: app.name
- * });
- * ```
- *
- * @param role - The Electron menu role, such as `copy` or `quit`.
- * @param options - The translator, key prefix, and fallback configuration.
- * @returns The translated label, its configured fallback, or the role itself.
- */
-export function getRoleLabel(role: string, options: LocalizeMenuOptions): string {
-  return resolveLabel(role, options);
-}
-
-/**
  * Creates a localized copy of an Electron-compatible menu template.
  *
  * @internal
@@ -133,7 +114,7 @@ function localizeTemplate<T extends MenuTemplateItem>(
     const next: T = { ...item };
 
     if (next.role && next.label === undefined) {
-      next.label = resolveLabel(String(next.role), options);
+      next.label = getRoleLabel(String(next.role), options);
     }
 
     if (Array.isArray(next.submenu)) {
@@ -234,7 +215,7 @@ function localizeGeneratedMenuItems(
 function localizeGeneratedMenuItem(menuItem: BuiltMenuItem, options: LocalizeMenuOptions): void {
   if (menuItem.role) {
     const role = CANONICAL_ROLES.get(menuItem.role) ?? menuItem.role;
-    menuItem.label = resolveLabel(role, options);
+    menuItem.label = getRoleLabel(role, options);
   }
 
   if (menuItem.submenu) {
