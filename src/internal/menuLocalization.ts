@@ -32,7 +32,7 @@ export function localizeTemplate<T extends MenuTemplateItem>(
     }
 
     if (Array.isArray(next.submenu)) {
-      next.submenu = localizeTemplate(next.submenu as MenuTemplateItem[], options) as unknown as T["submenu"];
+      next.submenu = localizeTemplate<MenuTemplateItem>(next.submenu, options);
     }
 
     return next;
