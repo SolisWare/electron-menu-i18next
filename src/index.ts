@@ -62,7 +62,7 @@ export function localizeMenuTemplate<T extends MenuTemplateItem>(
  * The template is localized before it is passed to the menu builder. Role
  * items generated implicitly by the builder are then localized recursively,
  * including descendants of parent roles such as `windowMenu`. Explicit
- * labels from the original template are preserved. Generated items in the
+ * labels and prebuilt submenu objects are preserved. Generated items in the
  * built menu are updated in place before that menu is returned.
  *
  * @example Build a menu containing an Electron-generated submenu.
@@ -172,7 +172,13 @@ function localizeImplicitMenuItems(
   ambiguousParent = false
 ): void {
   const siblings = new Map<string, MenuTemplateItem[]>();
+  const prebuiltSubmenus = new Set<object>();
   for (const item of templateItems) {
+    const submenu = item.submenu;
+    if (submenu && typeof submenu === "object" && !Array.isArray(submenu)) {
+      prebuiltSubmenus.add(submenu);
+    }
+
     const key = menuItemKey(item);
     const group = siblings.get(key);
     if (group) {
@@ -183,6 +189,12 @@ function localizeImplicitMenuItems(
   }
 
   for (const menuItem of menuItems) {
+    // Electron reuses supplied Menu instances, even when it reorders siblings.
+    const builtSubmenu = menuItem.submenu;
+    if (builtSubmenu && prebuiltSubmenus.has(builtSubmenu)) {
+      continue;
+    }
+
     const candidates = siblings.get(menuItemKey(menuItem));
     const matches = candidates?.filter((item) => item.label === menuItem.label);
     if (!candidates || (ambiguousParent && !matches?.length)) {
@@ -190,7 +202,6 @@ function localizeImplicitMenuItems(
       continue;
     }
 
-    const builtSubmenu = menuItem.submenu;
     if (!builtSubmenu) {
       continue;
     }

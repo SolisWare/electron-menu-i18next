@@ -40,3 +40,31 @@ test("leaves the original template unchanged", () => {
 
   assert.deepEqual(template, originalSnapshot);
 });
+
+test("leaves a prebuilt submenu untouched while translating a generated sibling", () => {
+  const submenu = {
+    items: [
+      { role: "copy", label: "Duplicate" },
+      { label: "More", submenu: { items: [{ role: "paste", label: "" }] } },
+    ],
+  };
+  const template = [
+    { role: "editMenu" },
+    { role: "editMenu", submenu },
+  ];
+  const menu = localizeMenuTemplate(
+    template,
+    { t: createTranslator({ "menu.roles.copy": "Kopiuj", "menu.roles.paste": "Wklej" }) },
+    ([generated, custom]) => ({
+      items: [
+        { ...custom, role: "editmenu" },
+        { ...generated, role: "editmenu", submenu: { items: [{ role: "copy" }] } },
+      ],
+    }),
+  );
+
+  assert.equal(menu.items[0].submenu, submenu);
+  assert.equal(submenu.items[0].label, "Duplicate");
+  assert.equal(submenu.items[1].submenu.items[0].label, "");
+  assert.equal(menu.items[1].submenu.items[0].label, "Kopiuj");
+});
