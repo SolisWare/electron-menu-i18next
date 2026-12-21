@@ -14,6 +14,7 @@
  */
 import { DEFAULT_ROLE_LABELS } from "./defaultLabels.js";
 import { getRoleLabel } from "./internal/labelResolver.js";
+import { collectTemplateChildren, findMatchingTemplateItems, indexTemplateItems } from "./internal/menuMatching.js";
 import type { BuiltMenu, BuiltMenuItem, LocalizeMenuOptions, MenuBuilder, MenuTemplateItem } from "./types.js";
 
 export { DEFAULT_ROLE_LABELS } from "./defaultLabels.js";
@@ -125,15 +126,6 @@ function localizeTemplate<T extends MenuTemplateItem>(
   });
 }
 
-// Electron can reorder siblings and discard separators. IDs survive the build,
-// while anonymous items retain their labels and lowercased roles.
-function menuItemKey(item: MenuTemplateItem): string {
-  if ("id" in item && typeof item.id === "string" && item.id) {
-    return `id:${item.id}`;
-  }
-  return item.role ? `role:${item.role.toLowerCase()}` : `label:${item.label ?? ""}`;
-}
-
 /**
  * Localizes role items generated while building a menu without overwriting
  * labels that originated in the template.
@@ -146,22 +138,7 @@ function localizeImplicitMenuItems(
   options: LocalizeMenuOptions,
   ambiguousParent = false
 ): void {
-  const siblings = new Map<string, MenuTemplateItem[]>();
-  const prebuiltSubmenus = new Set<object>();
-  for (const item of templateItems) {
-    const submenu = item.submenu;
-    if (submenu && typeof submenu === "object" && !Array.isArray(submenu)) {
-      prebuiltSubmenus.add(submenu);
-    }
-
-    const key = menuItemKey(item);
-    const group = siblings.get(key);
-    if (group) {
-      group.push(item);
-    } else {
-      siblings.set(key, [item]);
-    }
-  }
+  const { siblings, prebuiltSubmenus } = indexTemplateItems(templateItems);
 
   for (const menuItem of menuItems) {
     // Electron reuses supplied Menu instances, even when it reorders siblings.
@@ -170,9 +147,8 @@ function localizeImplicitMenuItems(
       continue;
     }
 
-    const candidates = siblings.get(menuItemKey(menuItem));
-    const matches = candidates?.filter((item) => item.label === menuItem.label);
-    if (!candidates || (ambiguousParent && !matches?.length)) {
+    const parents = findMatchingTemplateItems(siblings, menuItem, ambiguousParent);
+    if (!parents) {
       localizeGeneratedMenuItem(menuItem, options);
       continue;
     }
@@ -181,12 +157,7 @@ function localizeImplicitMenuItems(
       continue;
     }
 
-    // When anonymous parents are indistinguishable, protect explicit children
-    // from every matching template rather than guessing their original order.
-    const parents = matches?.length ? matches : candidates;
-    const children = parents.flatMap<MenuTemplateItem>((item) =>
-      Array.isArray(item.submenu) ? item.submenu : []
-    );
+    const children = collectTemplateChildren(parents);
     if (children.length) {
       localizeImplicitMenuItems(builtSubmenu.items, children, options, parents.length > 1);
     } else {
