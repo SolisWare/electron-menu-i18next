@@ -140,7 +140,13 @@ jobs:
       - run: npm run typecheck
       - run: npm run build
       - run: npm run test:integration
-      - run: npm run test:consumer:typescript
+      - id: consumers
+        run: npm run test:consumer:typescript
+      - name: Summarize TypeScript consumers
+        if: ${{ !cancelled() && steps.consumers.outcome != 'skipped' }}
+        run: |
+          echo "## TypeScript Consumer Test Report" >> "$GITHUB_STEP_SUMMARY"
+          echo "- **ESM and CommonJS** · ${{ steps.consumers.outcome == 'success' && '✅ Passed' || '❌ Failed' }}" >> "$GITHUB_STEP_SUMMARY"
 
   typecheck:
     name: Source typecheck
@@ -169,7 +175,13 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run build
-      - run: npm run test:consumer:typescript
+      - id: consumers
+        run: npm run test:consumer:typescript
+      - name: Summarize TypeScript consumers
+        if: ${{ !cancelled() && steps.consumers.outcome != 'skipped' }}
+        run: |
+          echo "## TypeScript Consumer Test Report" >> "$GITHUB_STEP_SUMMARY"
+          echo "- **ESM and CommonJS** · ${{ steps.consumers.outcome == 'success' && '✅ Passed' || '❌ Failed' }}" >> "$GITHUB_STEP_SUMMARY"
 
   package:
     name: Package artifact
@@ -192,7 +204,8 @@ jobs:
           package_version="$(node -p "require('./package.json').version")"
           artifact_name="solisware-electron-menu-i18next-v${package_version}-b${GITHUB_RUN_NUMBER}"
           mkdir -p artifacts
-          packed_filename="$(npm pack --silent --pack-destination artifacts | tail -n 1)"
+          # The prepack checks already have summaries in the test jobs.
+          packed_filename="$(GITHUB_STEP_SUMMARY= npm pack --silent --pack-destination artifacts | tail -n 1)"
           mv "artifacts/${packed_filename}" "artifacts/${artifact_name}.tgz"
           echo "name=${artifact_name}" >> "$GITHUB_OUTPUT"
           echo "path=artifacts/${artifact_name}.tgz" >> "$GITHUB_OUTPUT"

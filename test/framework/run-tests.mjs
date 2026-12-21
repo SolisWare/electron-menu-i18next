@@ -5,7 +5,7 @@
  * See the LICENSE file in the project root directory for details.
  */
 import { readdir } from "node:fs/promises";
-import { relative, resolve, sep } from "node:path";
+import { basename, relative, resolve, sep } from "node:path";
 import { pathToFileURL } from "node:url";
 
 import { run, setTestContext } from "./test-framework.mjs";
@@ -28,7 +28,8 @@ for (const testFile of testFiles) {
   await import(pathToFileURL(testFile));
 }
 
-await run();
+const suite = basename(testDirectory);
+await run(suite[0].toUpperCase() + suite.slice(1));
 
 async function findTestFiles(directory) {
   const entries = await readdir(directory, { withFileTypes: true });

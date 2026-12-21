@@ -6,6 +6,8 @@
  */
 import { readdir } from "node:fs/promises";
 
+import { run, test } from "../framework/test-framework.mjs";
+
 const fixturesDirectory = new URL("./", import.meta.url);
 const fixtureDirectories = (await readdir(fixturesDirectory, {
   withFileTypes: true,
@@ -19,14 +21,17 @@ const fixtureDirectories = (await readdir(fixturesDirectory, {
   .sort((left, right) => left.name.localeCompare(right.name));
 
 for (const fixtureDirectory of fixtureDirectories) {
-  const fixtureUrl = new URL(`${fixtureDirectory.name}/`, fixturesDirectory);
-  const files = await readdir(fixtureUrl);
-  const entryFile = files.find((fileName) => /^index\.(cjs|mjs)$/.test(fileName));
+  test(fixtureDirectory.name, async () => {
+    const fixtureUrl = new URL(`${fixtureDirectory.name}/`, fixturesDirectory);
+    const files = await readdir(fixtureUrl);
+    const entryFile = files.find((fileName) => /^index\.(cjs|mjs)$/.test(fileName));
 
-  if (!entryFile) {
-    throw new Error(`No JavaScript entry file found in ${fixtureDirectory.name}`);
-  }
+    if (!entryFile) {
+      throw new Error(`No JavaScript entry file found in ${fixtureDirectory.name}`);
+    }
 
-  await import(new URL(entryFile, fixtureUrl));
-  console.log(`pass: ${fixtureDirectory.name}`);
+    await import(new URL(entryFile, fixtureUrl));
+  });
 }
+
+await run("JavaScript Consumer");

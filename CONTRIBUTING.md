@@ -55,6 +55,10 @@ committed.
 
 ## Tests
 
+Open a GitHub Actions run’s **Summary** page for test file and case counts,
+failed test names and consumer results. The job logs contain full errors.
+Only the npm package and generated API documentation are uploaded as artifacts.
+
 Add or update tests for every behavior change and bug fix. Keep tests organized
 by responsibility:
 
