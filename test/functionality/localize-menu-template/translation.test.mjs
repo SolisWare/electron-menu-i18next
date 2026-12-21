@@ -58,6 +58,7 @@ test("passes the expected key and interpolation options to the translator", () =
       options: {
         defaultValue: "Quit {{appName}}",
         appName: "Notes",
+        interpolation: { escapeValue: false },
       },
     },
   ]);

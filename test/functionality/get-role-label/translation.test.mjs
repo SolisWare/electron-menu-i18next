@@ -39,7 +39,7 @@ test("passes the expected key and fallback to the translator", () => {
   assert.deepEqual(calls, [
     {
       key: "menu.roles.copy",
-      options: { defaultValue: "Copy", appName: "" },
+      options: { defaultValue: "Copy", appName: "", interpolation: { escapeValue: false } },
     },
   ]);
 });

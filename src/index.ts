@@ -257,7 +257,12 @@ function resolveLabel(role: string, options: LocalizeMenuOptions): string {
   const { t, keyPrefix = DEFAULT_KEY_PREFIX, appName, fallbackLabels } = options;
   const key = `${keyPrefix}.${role}`;
   const fallback = fallbackLabels?.[role] ?? DEFAULT_ROLE_LABELS[role] ?? role;
-  const label = t(key, { defaultValue: fallback, appName: appName ?? "" });
+  const label = t(key, {
+    defaultValue: fallback,
+    appName: appName ?? "",
+    // Native menu labels display plain text, so HTML entities would be visible.
+    interpolation: { escapeValue: false },
+  });
 
   if (appName !== undefined) {
     return label;

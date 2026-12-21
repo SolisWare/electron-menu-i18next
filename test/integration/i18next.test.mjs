@@ -50,6 +50,16 @@ test("resolves translations and language fallbacks with getRoleLabel", async () 
   assert.equal(getRoleLabel("undo", { t }), "Undo");
 });
 
+test("keeps app names as plain text in translated and fallback labels without changing i18next defaults", async () => {
+  const t = await createPolishTranslator();
+  const appName = `Tom & Jerry's "Notes" <Beta>`;
+
+  assert.equal(getRoleLabel("quit", { t, appName }), `Zakończ ${appName}`);
+  const [about] = localizeMenuTemplate([{ role: "about" }], { t, appName });
+  assert.equal(about.label, `About ${appName}`);
+  assert.equal(t("menu.roles.quit", { appName: "A & B" }), "Zakończ A &amp; B");
+});
+
 test("localizes a nested menu template with a real translator", async () => {
   const t = await createPolishTranslator();
   const template = [
