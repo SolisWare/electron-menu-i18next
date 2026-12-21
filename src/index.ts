@@ -248,6 +248,10 @@ function localizeGeneratedMenuItem(menuItem: BuiltMenuItem, options: LocalizeMen
   }
 }
 
+function ownLabel(labels: LocalizeMenuOptions["fallbackLabels"], role: string): string | undefined {
+  return labels && Object.prototype.hasOwnProperty.call(labels, role) ? labels[role] : undefined;
+}
+
 /**
  * Resolves one role label through i18next and the configured fallbacks.
  *
@@ -256,7 +260,7 @@ function localizeGeneratedMenuItem(menuItem: BuiltMenuItem, options: LocalizeMen
 function resolveLabel(role: string, options: LocalizeMenuOptions): string {
   const { t, keyPrefix = DEFAULT_KEY_PREFIX, appName, fallbackLabels } = options;
   const key = `${keyPrefix}.${role}`;
-  const fallback = fallbackLabels?.[role] ?? DEFAULT_ROLE_LABELS[role] ?? role;
+  const fallback = ownLabel(fallbackLabels, role) ?? ownLabel(DEFAULT_ROLE_LABELS, role) ?? role;
   const label = t(key, {
     defaultValue: fallback,
     appName: appName ?? "",
@@ -269,5 +273,5 @@ function resolveLabel(role: string, options: LocalizeMenuOptions): string {
   }
 
   const genericLabel = label.replace(/\{\{\s*appName\s*\}\}/g, "").trim();
-  return genericLabel || GENERIC_APP_ROLE_LABELS[role] || role;
+  return genericLabel || ownLabel(GENERIC_APP_ROLE_LABELS, role) || role;
 }

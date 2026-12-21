@@ -47,3 +47,20 @@ test("translates an unknown role", () => {
 
   assert.equal(label, "Custom action");
 });
+
+test("ignores inherited properties in custom and built-in fallback labels", () => {
+  const t = createTranslator();
+  const fallbackLabels = Object.create({ copy: "Inherited", customRole: "Inherited" });
+
+  assert.equal(getRoleLabel("copy", { t, fallbackLabels }), "Copy");
+  assert.equal(getRoleLabel("customRole", { t, fallbackLabels }), "customRole");
+  assert.equal(getRoleLabel("toString", { t: () => "" }), "toString");
+});
+
+test("honors explicit overrides and translations for roles named like object properties", () => {
+  const fallbackLabels = { constructor: "Build" };
+  assert.equal(getRoleLabel("constructor", { t: createTranslator(), fallbackLabels }), "Build");
+
+  const t = createTranslator({ "menu.roles.constructor": "Create" });
+  assert.equal(getRoleLabel("constructor", { t, fallbackLabels }), "Create");
+});
