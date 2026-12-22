@@ -9,7 +9,7 @@ See the LICENSE file in the project root directory for details.
 
 Localize Electron's role-based native menu labels with [i18next](https://www.i18next.com/) in the main process.
 
-Electron's role-based menu items such as `undo`, `about`, `quit`, and others render with hardcoded English labels by default, and there is no built-in way to hook them into an i18next instance running in the main process. This package fills that gap. Give it a menu template and a `t` function, and it fills in `label` for every role-based item while falling back to English if a translation key is missing.
+Give the helper a menu template and your application's `t` function. It fills in missing role labels, including those in nested submenus, while Electron handles native actions and keyboard shortcuts. For example, with `menu.roles.copy` set to `Kopiuj`, the helper turns `{ role: "copy" }` into `{ role: "copy", label: "Kopiuj" }`.
 
 ## Install
 
@@ -21,8 +21,9 @@ npm install @solisware/electron-menu-i18next i18next
 
 ## Quick start
 
-Given an initialized i18next instance and translation keys such as
-`menu.roles.undo`, localize the template before passing it to Electron:
+After `app.whenReady()` and `i18next.init()` have completed, localize the
+template in the main process. The Edit heading uses `menu.roles.editMenu`
+and its commands use keys such as `menu.roles.undo` and `menu.roles.copy`.
 
 ```ts
 import { app, Menu, type MenuItemConstructorOptions } from "electron";
@@ -67,17 +68,21 @@ const menu = localizeMenuTemplate(
 Menu.setApplicationMenu(menu);
 ```
 
+This form returns a built menu. Keep the original role spelling in your
+translation keys, such as `menu.roles.hideOthers`, even when Electron
+lowercases a generated role. If you supply an existing `Menu` as a submenu,
+the helper leaves its contents unchanged.
+
 ## Features
 
 - Translates Electron role labels through your existing i18next instance.
 - Runs in Electron's main process without importing Electron at runtime.
-- Covers every role currently listed in Electron's `MenuItem` documentation.
+- Includes English labels for [Electron menu roles](./src/defaultLabels.ts), including `editMenu`, `selectAll`, and `hideOthers`.
 - Preserves native role behavior, keyboard accelerators, and explicit labels.
 - Handles explicit and Electron-generated nested submenus without mutating the source menu template.
 - Supports custom translation prefixes and per-role fallback overrides.
 - Ships TypeScript declarations plus ESM and CommonJS builds.
-- Provides English fallbacks, including application-name interpolation for
-  About, Hide, and Quit.
+- Inserts the application name into About, Hide, and Quit labels as plain text.
 
 ## Compatibility
 
@@ -85,13 +90,14 @@ Menu.setApplicationMenu(menu);
 - ECMAScript modules and CommonJS
 - i18next 21 and newer
 
-Compatibility is tested in CI on every Node.js major release from version 16
-through the latest release.
+CI checks package loading on Node.js 16, 18, 20, 22, 24, and 26.
+The runnable examples use Electron 43 and require Node.js 22.12 or newer.
 
 ## Complete Electron integration
 
-This example uses TypeScript and ECMAScript modules. Create these four files in
-your Electron main-process source directory:
+This example uses TypeScript and ECMAScript modules. Enable
+`resolveJsonModule` and use a runtime that supports JSON import attributes.
+Create these five files in your Electron main-process source directory.
 
 ```text
 src/
@@ -199,7 +205,7 @@ export function installApplicationMenu(): void {
 }
 ```
 
-The important boundary is:
+The template passes through these steps before the menu appears.
 
 ```text
 normal Electron template
@@ -241,6 +247,19 @@ The menu is now built with Polish role labels. When the language changes, call
 `i18next.changeLanguage(...)` and run `installApplicationMenu()` again because
 native menus must be rebuilt to display new labels.
 
+Rebuild from the original template each time. Reusing the localized copy
+would preserve the previous language's labels as explicit overrides.
+
+```ts
+import i18next from "i18next";
+import { installApplicationMenu } from "./menu.js";
+
+export async function changeLanguage(language: string): Promise<void> {
+  await i18next.changeLanguage(language);
+  installApplicationMenu();
+}
+```
+
 ### Using JavaScript instead
 
 The API is the same in plain JavaScript:
@@ -251,15 +270,30 @@ The API is the same in plain JavaScript:
 - For CommonJS, load the package with
   `require("@solisware/electron-menu-i18next")`.
 
+```js
+const { getRoleLabel, localizeMenuTemplate } = require("@solisware/electron-menu-i18next");
+```
+
 ## Translation keys
 
-Add translated `menu.roles.*` keys directly to each application locale. You do
-not need to provide English role translations: any missing role automatically
-uses its English value from `DEFAULT_ROLE_LABELS`.
+For a role such as `quit`, the default key is `menu.roles.quit`. The helper
+uses the first available label in the following order.
 
-The `menu` resource is also yours to extend with labels for custom items. The
-helper only reads `menu.roles.*`; other keys continue to work with i18next
-normally:
+1. An explicit template label, even an empty string. This skips the lookup.
+2. An i18next translation, including any configured fallback languages.
+3. A custom fallback such as `fallbackLabels.quit`.
+4. The built-in English label from `DEFAULT_ROLE_LABELS`.
+5. The role name itself for an unknown role.
+
+Use `{{appName}}` in translations or fallback labels to insert your application
+name. For example, `Zakończ {{appName}}` becomes **Zakończ Notes** when
+`appName` is `"Notes"`. Menu labels use plain text, so an ampersand in a name
+like `Tom & Jerry` stays an ampersand. Other i18next calls keep their usual
+escaping settings.
+
+The `menu` resource is also yours to extend with labels for custom items. By
+default, the helper reads `menu.roles.*`. You can translate the other keys
+directly with i18next.
 
 ```json
 {
@@ -290,12 +324,27 @@ Pass `Menu.buildFromTemplate` as the optional third argument to return a built n
 
 Looks up the localized label for a single role — useful for tray menus or context menus built by hand instead of a full template.
 
+```ts
+import { app } from "electron";
+import i18next from "i18next";
+import { getRoleLabel } from "@solisware/electron-menu-i18next";
+
+const quitLabel = getRoleLabel("quit", {
+  t: i18next.t.bind(i18next),
+  keyPrefix: "nativeMenu",
+  appName: app.name,
+  fallbackLabels: { quit: "Exit {{appName}}" },
+});
+```
+
 ### `options`
+
+Both functions accept the same `LocalizeMenuOptions` object.
 
 | Option | Type | Default | Description |
 |---|---|---|---|
-| `t` | `TFunction` | required | An i18next translator, such as `i18next.t` or the result of `i18next.getFixedT(...)` |
-| `keyPrefix` | `string` | `"menu.roles"` | Namespace prefix used to build lookup keys |
+| `t` | `TFunction` | required | An i18next translator, such as `i18next.t.bind(i18next)` or the result of `i18next.getFixedT(...)` |
+| `keyPrefix` | `string` | `"menu.roles"` | Key path before the role name, such as `nativeMenu` in `nativeMenu.quit` |
 | `appName` | `string` | — | Interpolated into labels like `"About {{appName}}"`; when omitted, app-name roles use generic labels such as `"About"` and `"Quit"` |
 | `fallbackLabels` | `Partial<Record<string, string>>` | — | Per-role overrides used when a translation key is missing, merged over the built-in defaults |
 
@@ -305,10 +354,10 @@ The built-in English fallback map, exported in case you want to seed your own lo
 
 ### Generated API reference
 
-To build browsable TypeDoc API documentation locally, use Node.js 20 or newer
-and run:
+To build the TypeDoc API reference from a repository checkout, use Node.js 24.
 
 ```bash
+npm ci
 npm run docs
 ```
 
@@ -332,7 +381,7 @@ example:
 
 ## Why not just use Electron's OS-level localization?
 
-On macOS, some role labels are localized automatically by the OS. On Windows and Linux, none are — and even on macOS, `about`/`hide`/`quit` need the app name injected, which Electron doesn't do for you outside the default App menu. This package gives you one consistent behavior across all three platforms, driven by the same i18next instance as the rest of your app.
+Your application may use a different language from the operating system. Using the same i18next instance for your menus and application UI lets users switch languages consistently. Electron still handles native commands and keyboard shortcuts.
 
 ## Frequently asked questions
 
@@ -345,8 +394,8 @@ menu template to `localizeMenuTemplate`, then pass the returned template to
 ### Does this replace Electron's native menu roles?
 
 No. Items retain their `role`, so Electron still provides the native command,
-platform integration, and accelerator. The package only supplies the visible
-`label` before Electron builds the menu.
+platform integration, and accelerator. The helper supplies labels for template
+items before the build and for generated items when you pass the builder.
 
 ### Can it translate custom Electron menu items?
 

@@ -30,20 +30,25 @@ function resolveGenericLabel(role: string, label: string): string {
 }
 
 /**
- * Looks up the localized label for a single role, without a full template.
- * Useful for tray menus, context menus, or one-off items built by hand.
+ * Returns the plain-text label for a single menu role.
  *
- * @example Localize a role used in a manually constructed menu item.
+ * Use this for individual tray or context menu commands. i18next checks
+ * translations and fallback languages first. If the key is missing, the helper
+ * uses the role's custom fallback, then {@link DEFAULT_ROLE_LABELS}, then
+ * the role name. Use {@link localizeMenuTemplate} for a complete menu.
+ *
+ * @param role - The role as spelled in the template, such as `selectAll`.
+ * @param options - The translator and label settings.
+ * @returns The translated label or its fallback.
+ *
+ * @example Customize the fallback for Quit
  * ```ts
  * const quitLabel = getRoleLabel("quit", {
  *   t: i18next.t.bind(i18next),
- *   appName: app.name
+ *   appName: app.name,
+ *   fallbackLabels: { quit: "Exit {{appName}}" },
  * });
  * ```
- *
- * @param role - The Electron menu role, such as `copy` or `quit`.
- * @param options - The translator, key prefix, and fallback configuration.
- * @returns The translated label, its configured fallback, or the role itself.
  */
 export function getRoleLabel(role: string, options: LocalizeMenuOptions): string {
   const { t, keyPrefix = DEFAULT_KEY_PREFIX, appName, fallbackLabels } = options;

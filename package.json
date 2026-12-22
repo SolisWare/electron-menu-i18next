@@ -1,9 +1,10 @@
 {
   "name": "@solisware/electron-menu-i18next",
   "version": "1.1.1",
-  "description": "Translate Electron role-based native menu labels with i18next in the main process, with TypeScript types and English fallbacks.",
+  "description": "Translate native Electron menu labels and generated submenus with i18next in the main process. Includes English fallbacks and TypeScript types.",
   "keywords": [
-    "desktop",
+    "application-menu",
+    "context-menu",
     "electron",
     "electron-i18n",
     "electron-localization",
@@ -14,11 +15,13 @@
     "localization",
     "main-process",
     "menu",
+    "menu-roles",
     "menu-translation",
     "menuitem",
     "native-menu",
-    "role-based-menu",
+    "submenu",
     "translation",
+    "tray-menu",
     "typescript"
   ],
   "author": {

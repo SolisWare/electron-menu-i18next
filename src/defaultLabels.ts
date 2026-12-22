@@ -6,14 +6,16 @@
  */
 
 /**
- * English fallbacks for Electron's role-based menu items.
+ * Built-in English labels for Electron menu roles, keyed by role name.
  *
- * Electron's own default English labels for role-based menu items, so a
- * missing translation key degrades to correct English rather than a raw
- * role string like "toggleDevTools". Roles that embed the app name use
- * the {{appName}} interpolation token.
+ * Labels for `about`, `hide`, `quit`, and `appMenu` use `{{appName}}`.
+ * Use {@link LocalizeMenuOptions.fallbackLabels} to override individual
+ * defaults without changing the shared map.
  *
- * The role list follows {@link https://www.electronjs.org/docs/latest/api/menu-item#roles | Electron's MenuItem role documentation}.
+ * @example Look up a built-in fallback
+ * ```ts
+ * const label = DEFAULT_ROLE_LABELS.selectAll; // "Select All"
+ * ```
  *
  * @example Override selected fallbacks while retaining the built-in values.
  * ```ts
@@ -22,6 +24,8 @@
  *   quit: "Exit {{appName}}"
  * };
  * ```
+ *
+ * @see {@link https://www.electronjs.org/docs/latest/api/menu-item#new-menuitemoptions | Electron menu item options}
  */
 export const DEFAULT_ROLE_LABELS: Record<string, string> = {
   undo: "Undo",

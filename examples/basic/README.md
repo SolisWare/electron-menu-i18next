@@ -116,10 +116,9 @@ itself:
 }
 ```
 
-Once the application owns the submenu structure, it also owns the top-level
-label. Native child commands should still keep their roles: the application
-translates `menu.file`, while this package translates `menu.roles.quit` and
-Electron supplies Quit's native behavior.
+This example translates the custom heading with `menu.file`. The helper
+looks up `menu.roles.quit` for the native command, and Electron handles
+the action. An explicit `label`, even `""`, skips the role lookup.
 
 ## Translation resources
 
@@ -187,9 +186,9 @@ application locale begins with `en` and Polish for every other locale. A real
 application should replace this simple choice with its supported-locale logic
 or the user's saved language preference.
 
-When the language changes at runtime, call `i18next.changeLanguage(...)` and
-run `installApplicationMenu()` again. Native Electron menus must be rebuilt for
-their visible labels to change.
+When the language changes at runtime, await `i18next.changeLanguage(...)`
+and run `installApplicationMenu()` again. Build from the original template
+so the previous language's labels are never treated as explicit overrides.
 
 ## Package validation in CI
 

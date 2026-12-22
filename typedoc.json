@@ -5,6 +5,8 @@
   "name": "@solisware/electron-menu-i18next API",
   "includeVersion": true,
   "readme": "none",
+  "groupOrder": ["Functions", "Variables", "Interfaces", "Type Aliases", "*"],
+  "sort": ["required-first", "source-order"],
   "excludeInternal": true,
   "excludePrivate": true,
   "excludeProtected": true,

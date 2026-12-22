@@ -12,18 +12,19 @@ This runnable TypeScript example demonstrates the three-argument
 `appMenu`, `fileMenu`, `editMenu`, `viewMenu`, and `windowMenu` that can generate
 their own submenu items during `Menu.buildFromTemplate`.
 
-The entire menu template is intentionally short:
+The example adds the application menu on macOS and the Window menu on all platforms.
 
 ```ts
 const template: MenuItemConstructorOptions[] = [
-  ...(process.platform === "darwin" ? [{ role: "appMenu" }] : []),
+  ...(process.platform === "darwin"
+    ? [{ role: "appMenu" } satisfies MenuItemConstructorOptions]
+    : []),
   { role: "windowMenu" },
 ];
 ```
 
-Those generated child items are absent from the template. Passing Electron's
-builder as the third argument lets the package localize them after Electron
-creates them:
+Pass Electron's builder as the third argument to localize generated commands.
+The result is a built menu ready to install.
 
 ```ts
 const menu = localizeMenuTemplate(
@@ -34,7 +35,14 @@ const menu = localizeMenuTemplate(
   },
   Menu.buildFromTemplate,
 );
+Menu.setApplicationMenu(menu);
 ```
+
+Keep the original role spelling in your locale files. For example, the
+[Polish translations](./src/locales/pl.json) use `menu.roles.hideOthers`
+for **Ukryj pozostałe**, even though Electron returns `hideothers` on the
+built item. If you supply an existing `Menu` as a submenu, the helper
+leaves its contents unchanged.
 
 Use the [basic example](../basic/README.md) instead when all role items are
 explicitly present in the template and you only need the two-argument overload.
